@@ -336,28 +336,9 @@
 ]
 
 #box-dia[Private Projected GD (Alg 1) & Deep Learning DP-SGD (Alg 2):][
-  #grid(
-    columns: (1fr, 1.35fr),
-    gutter: 3pt,
-    rect(inset: 2pt, stroke: 0.4pt + c-dia-bd, width: 100%)[
-      *Alg 1: Private Projected GD* \
-      $theta_0 <-^("$") Theta$ \
-      *for* $t = 0, dots, T-1$: \
-      $g <- 1/n sum_(i=1)^n nabla_(theta_t) ell(theta_t, x_i, y_i)$ \
-      $theta_(t+1) <- theta_t - eta(g + markhl(cal(N)(0, sigma^2 I_(d times d))))$ \
-      $theta_(t+1) <- Pi_Theta (theta_(t+1))$ *(project)*
-    ],
-    rect(inset: 2pt, stroke: 0.4pt + c-dia-bd, width: 100%)[
-      *Alg 2: DP-SGD (Non-Convex Deep Nets)* \
-      $theta_0 <-^("$") Theta$; *for* $t = 0, dots, T-1$: \
-      1. Sample batch $S subset.eq [n]$ of size $m$ ($rho = m/n$) \
-      2. Per-sample grad: $g_i <- nabla_(theta_t) ell(theta_t, x_i, y_i)$ $forall i in S$ \
-      3. *Clip* ($ell_2$): $g_i <- C dot g_i / max(C, norm(g_i)_2)$ \
-      4. Avg + Noise: $bar(g) <- 1/m sum_(i in S) g_i$, \
-         $theta_(t+1) <- theta_t - eta(bar(g) + markhl(cal(N)(0, sigma^2 I_(d times d))))$
-    ],
-  )
-  - *Clipping $C$*: Bounds batch avg sensitivity ($Delta_2 <= 2 C / m$ or $C/m$ add/rem). Large $C ->$ overestimates $Delta_2,$ too much noise; small $C ->$ biased/worse optimization. *(Releases all intermediate $theta_t$ for free by post-proc!)*
+  #image("img/private-projected-gradient-descent.png")
+  #image("img/DP-SGD.png")
+   - *Clipping $C$*: Bounds batch avg sensitivity ($Delta_2 <= 2 C / m$ or $C/m$ add/rem). Large $C ->$ overestimates $Delta_2,$ too much noise; small $C ->$ biased/worse optimization. *(Releases all intermediate $theta_t$ for free by post-proc!)*
   - *Amplification by Subsampling*: If $M$ is $(epsilon, delta)$-DP, applying $M$ to a random $rho$-fraction ($rho = m/n$) is $(epsilon', delta')$-DP with $markhl(epsilon' = ln(1 + rho(e^epsilon - 1)) approx rho epsilon)$ and $delta' = rho delta$.
   - *DP-SGD Privacy ($T$ steps)*: Adv. Comp $==> (epsilon sqrt(T ln(1/delta)), delta T)$; + Subsampling $==> (epsilon rho sqrt(T ln(1/delta)), delta rho T)$; + *Rényi DP / Gaussian-specific comp.* $==> markhl(O(epsilon rho sqrt(T), delta))$! *(Central DP; practice uses non-private pretraining for utility.)*
 ]
