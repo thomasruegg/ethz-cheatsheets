@@ -106,12 +106,12 @@
 )
 
 
-#sec-hdr[0. EXAM PROOF COOKBOOKS (Panic-Mode Step-by-Step Recipes)]
+#sec-hdr[0. EXAM PROOF COOKBOOKS]
 
 #box-cook[Cookbook A — Prove a Mechanism $M$ is Pure $epsilon$-DP:][
 - *Route 1 (Building Blocks — ALWAYS try first!)*:
   1. Compute $ell_1$-sensitivity $Delta_1 = max_(D tilde D') norm(f(D) - f(D'))_1$. *Vector trick*: if changing 1 row shifts $<= 2$ coordinates (histograms, $k$-means clusters), treat ALL outputs as ONE vector ($Delta_1 = 2$, NOT $k$!).
-  2. Invoke Laplace (`Lap(0, Delta_1 / epsilon)`) or Exp. Mech. (`Pr prop exp(epsilon q / (2 Delta))`).
+  2. Invoke Laplace ($"Lap"(0, Delta_1 / epsilon)$) or Exp. Mech. ($"Pr" prop "exp"(epsilon q / (2 Delta))$).
   3. Combine calls: *Basic Comp* ($sum epsilon_i$) on same $D$; *Parallel Comp* ($max epsilon_i$) on *disjoint* subsets of $D$.
   4. Apply *Post-Processing* (0 cost!) to any step that does NOT touch raw $D$ (must be public & data-independent).
 - *Route 2 (From Scratch — Ratio Proof)*: Fix arbitrary $D tilde D'$ and arbitrary output $y in cal(Y)$.
@@ -304,6 +304,7 @@
   $ Pr[M(D) in S] <= e^epsilon dot Pr[M(D') in S] $
 - *Pure-DP Shortcut*: Discrete $==>$ equiv. to $Pr[M(D)=y] <= e^epsilon Pr[M(D')=y]$ $forall y$; Continuous $==>$ PDF ratio $f_D (y) <= e^epsilon f_(D') (y)$ $forall y$. *Impossible events*: $Pr=0$ on $D'$ forces $Pr=0$ on $D$!
 - *Post-Processing*: $M$ is $epsilon$-DP $==> f compose M$ is $epsilon$-DP (if $f$ does not touch $D$).
+  - Proof: $Pr[f(M(D)) in S] = Pr[M(D) in f^(-1)(S)] <= e^epsilon Pr[M(D') in f^(-1)(S)] = e^epsilon Pr[f(M(D')) in S]$. If $f$ randomized, then $f(y) = h(y,r)$ with $h$ det., and $r$ indep. random. Conditioning on $r$, ineq. still holds for each $r$, so holds after averaging over $r$.
 - *Basic Composition*: $k$ (adaptively chosen) $epsilon_i$-DP mechs $==> (sum_(i=1)^k epsilon_i)$-DP.
 - *Group Privacy*: $D, D'$ differ in $<= k$ rows $==> Pr[M(D) in S] <= e^(k epsilon) Pr[M(D') in S]$ *(hybrid chain $D = D_0, D_1, dots, D_k = D'$)*.
 - *Scope*: DP hides *individual participation*, NOT population correlations (e.g., "smoking causes cancer").
@@ -365,7 +366,7 @@
 #box-def[Approximate $(epsilon, delta)$-DP & Privacy Loss RV (PLRV):][
   $M : cal(X)^n -> cal(Y)$ is *$(epsilon, delta)$-DP* iff $forall D tilde D', forall S subset.eq cal(Y)$:
   $ Pr[M(D) in S] <= e^epsilon dot Pr[M(D') in S] + delta $
-- *Interpretation*: $epsilon$-DP w.p. $>= 1 - delta$ (often degrades gracefully, e.g., Gaussian). Require $delta = o(1/n)$ (e.g. $1/n^2$). *CRITICAL*: Cannot prove via singleton $=y$; must check all $S$ (or use PLRV)!
+- *Interpretation*: $epsilon$-DP w.p. $>= 1 - delta$ (often degrades gracefully, e.g., Gaussian). Require $delta = o(1/n)$ (e.g. $1/n^2$). *CRITICAL*: Cannot prove via singleton $=y$; must check all $S$ (or use PLRV)! Bc in pure DP, $e^epsilon$ factors straight out when summing over all $y in S$, but in $(epsilon, delta)$-DP, the additive $delta$ term *does not* factor out.
 - *Properties*: Closed under post-processing; Basic Composition gives $(sum epsilon_i, sum delta_i)$-DP.
 - *Privacy Loss RV*: Draw $y <- M(D)$, output $ markhl(cal(L)_(M(D) bar.v.double M(D')) (y) := ln((Pr[M(D)=y])/(Pr[M(D')=y]))) $ (use PDF ratio $(p_D (y)) / (p_(D') (y))$ for continuous; $oo$ if num/denom $= 0$).
   - *$M$ is pure $epsilon$-DP $<==> abs(cal(L)) <= epsilon$ always.*
@@ -528,10 +529,26 @@
   - *(b) `StableHistogram`* (poly-time $O(n)$ even if $|cal(X)| = 2^n$!): Store sparse `(idx, c_i)` ($<= n$ non-zero bins). Noise ONLY $c_i > 0$ w/ $"Lap"(2/epsilon)$; zero out $tilde(c)_i < tau := 1 + (2 ln(2/delta))/epsilon$.
     - *Privacy*: $D tilde D'$ differ at $i, j$ (other bins identical). For bin $i$: (1) if $h(D')_i > 0$, both non-zero & differ by $1$, noise $"Lap"(2/epsilon) ==> (epsilon/2)$-DP (+ post-proc threshold); (2) if $h(D')_i = 0$, $"SH"(D')_i = 0$ always while $h(D)_i = 1$, so $Pr["SH"(D)_i != 0] = Pr[1 + "Lap"(2/epsilon) >= tau] = Pr["Lap"(2/epsilon) >= (2 ln(2/delta))/epsilon] <= e^(-ln(2/delta)) = delta/2 ==> (0, delta/2)$-DP. Each of 2 changed bins is at worst $(epsilon/2, delta/2)$-DP $==>$ Basic Comp gives *$(epsilon, delta)$-DP*!
     - *Max Error* ($delta <= 1/n, epsilon <= ln(2/delta)$): Union bound over $<= n$ bins w/ $t = 2 ln n$: noise $<= (4 ln n)/epsilon <= (4 ln(2/delta))/epsilon$ w.p. $>= 1 - 1/n$; threshold adds $<= tau <= (3 ln(2/delta))/epsilon ==> $ total $<= (7 ln(2/delta))/epsilon$ w.h.p.
-  - *(c) `HistogramCount`*: Run $M_"Lap"(D; epsilon)$ once, return $y = 1/n sum_(i=1)^d phi(i) tilde(c)_i$ ($epsilon$-DP by post-proc; unbiased $EE[y] = f_phi (D)$). Noise is $S/n$ where $S =$ sum of $<= d = |cal(X)|$ iid $"Lap"(2/epsilon)$, $sigma_S = O(sqrt(d)/epsilon)$. Sum-of-Laplace tail + union bound over $k$ queries w/ $t = ln(n k) sqrt(d)/epsilon ==> $ err $tilde(O)((sqrt(|cal(X)|) log k)/(epsilon n))$ — beats Laplace ($tilde(O)(k/(epsilon n))$) iff $|cal(X)| = o(k^2)$!
-  - *(d) `HistogramLearner`*: Split $D$ into $t$ disjoint chunks $S_1..S_t$ of size $m$; $h_j = A(S_j)$ (super-stable: $Pr[A(S)=h^*] >= 3/4$); run `StableHistogram`($\{h_1..h_t\}; epsilon, delta$); return argmax. *Privacy*: 1 row changes $<= 1$ chunk $==> <= 1$ entry of $\{h_j\} ==> (epsilon, delta)$-DP (+ post-proc). *Utility*: $EE[\#h^*] >= 3/4 t$; Chernoff $==> \#h^* >= 0.7 t$ (others $<= 0.3 t$) w.p. $1 - e^(-C_1 t)$. Hist noise $<= eta = O(ln(1/delta)/epsilon)$; set $t = 10 ln(n) dot eta = tilde(O)(ln(1/delta)/epsilon)$ so $eta < 0.1 t ==> h^*$ wins w.p. $1 - o(1)$!
+  - *(c) `HistogramCount` ($k$ counting queries from 1 histogram)*:
+    - *Algo & DP*: Run $M_"Lap"(D; epsilon)$ *once* ($b = 2/epsilon$) $==>$ $[tilde(c)_1, dots, tilde(c)_d]$. Answer each query by $y = 1/n sum_(i=1)^d phi(i) tilde(c)_i$. *Still $epsilon$-DP for all $k$ queries* by post-processing (no $k$-composition!).
+    - *Split & Unbiased*: $y = f_phi (D) + S/n$, where $S = sum_(i=1)^d phi(i) Z_i$ sums $<= d = |cal(X)|$ iid $"Lap"(b)$. $EE[Z_i] = 0 ==> EE[y] = f_phi (D)$ (linearity).
+    - *Std dev of $S$*: Indep. $==>$ $"Var"(S) <= d dot 2 b^2 = (2 C^2 d)/epsilon^2 ==> sigma_S <= (sqrt(2) C sqrt(d))/epsilon$.
+    - *Error (1 query)*: Given tail $Pr[|S| >= t] <= exp(-C_t t / sigma_S) = exp(-C'_t t epsilon / sqrt(d))$. Set $t = ln(n) sqrt(d)/epsilon ==> $ fail $<= n^(-C'_t) -> 0$ (since $C'_t -> c > 0$). *Divide by $n$*: err $abs(S)/n = tilde(O)(sqrt(|cal(X)|)/(epsilon n))$.
+    - *Error ($k$ queries)*: Union bound $Pr[max_j |S_j| >= t] <= k exp(-C'_t t epsilon / sqrt(d))$. Set $t = ln(n k) sqrt(d)/epsilon$, *divide by $n$* $==>$ max err $tilde(O)((sqrt(|cal(X)|) log k)/(epsilon n))$.
+    - *vs. Std Laplace*: Compare $sqrt(|cal(X)|)/(epsilon n)$ vs. $k/(epsilon n)$ (drop logs) $==>$ Histogram wins iff $sqrt(|cal(X)|) = o(k) <==> |cal(X)| = o(k^2)$.
+  - *(d) `HistogramLearner` (private super-stable learning; $D = S_1 || dots || S_t$, $n = t dot m$)*:
+  - *Setup*: Super-stable $cal(A)$ outputs $h^* in cal(H)$ w.p. $p >= 3/4$ on fresh $S tilde.op cal(P)^m$. Map each $h in cal(H)$ to an integer ID in $[1, |cal(H)|]$. Run $h_i <- cal(A)(S_i)$ on $t$ disjoint position-blocks, run `StableHistogram`($\{h_1, dots, h_t\}; epsilon, delta$) *once*, return `argmax` noisy count.
+  - *(d.1) Privacy ($(epsilon, delta)$-DP)*: Blocks are *disjoint* $==>$ changing 1 sample in $D$ changes $<= 1$ block $S_k$ $==>$ changes $<= 1$ hypothesis $h_k$ (neighboring inputs to `SH`). `SH` is $(epsilon, delta)$-DP; returning `argmax` is *post-processing* (no $t$-composition, no subsampling!).
+  - *(d.2) Accuracy (outputs $h^*$ w.h.p. for $t = tilde(O)(log(1/delta)/epsilon)$, given $delta <= 1/n, epsilon <= log(2/delta)$)*:
+    - *Expected votes*: Disjoint blocks $==>$ iid $S_i tilde.op cal(P)^m$. Let $Z_i = bb(1)[cal(A)(S_i) = h^*] tilde.op "Bern"(p)$ with $p >= 3/4$ (worst case $p = 3/4$) $==>$ $EE[c_(h^*)] = p t >= 0.75 t$.
+    - *Chernoff on $h^*$*: Pick any threshold $q in (50%, 75%)$, say $70%$ ($alpha = 1/15$) $==>$ $Pr[c_(h^*) <= 0.70 t] <= e^(-C_1 t)$.
+    - *Rivals auto-bounded*: Total votes $= t ==>$ if $c_(h^*) >= 0.70 t$, every rival $h != h^*$ has $c_h <= 0.30 t$ (gap $= 0.40 t$).
+    - *`SH` noise bound*: By (b.5) ($delta <= 1/n <= 1/t$), max bin error $<= eta = C log(2/delta)/epsilon$ w.h.p. ($1 - o(1)$).
+    - *Set $t = 10 log(n) dot eta = tilde(O)(log(1/delta)/epsilon)$*:
+      - Noise $<= 0.10 t$ (for $log n >= 1$) $==>$ $tilde(c)_(h^*) >= 0.60 t > 0.40 t >= tilde(c)_h$, so $h^*$ strictly wins!
+      - Why $log(n)$? Since $epsilon <= log(2/delta) ==> eta >= C$, we get $t = Omega(log n)$, forcing $e^(-C_1 t) -> 0$ even if $eta$ is constant.
+    - *Total fail prob*: Union bound (Chernoff fail + `SH` fail) $<= e^(-C_1 t) + o(1) = o(1) ==>$ outputs $h^*$ w.h.p.
 ]
-
 
 #sec-hdr[7. Math Toolkit (Tail Bounds / Landau) & True/False]
 
